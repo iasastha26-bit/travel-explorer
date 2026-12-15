@@ -1,6 +1,9 @@
 import { Colors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
 import {
+  FlatList,
+  Image,
   ImageBackground,
   ScrollView,
   StyleSheet,
@@ -9,6 +12,17 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+interface Country {
+  codes: {
+    alpha_3: string;
+  };
+  names: {
+    common: string;
+  };
+  flag: {
+    url_png: string;
+  };
+}
 interface CategoryItem {
   id: string;
   title: string;
@@ -50,6 +64,26 @@ const CATEGORIES: CategoryItem[] = [
   },
 ];
 export default function HomeScreen() {
+  const [countries, setCountries] = useState<Country[]>([]);
+  useEffect(() => {
+    const fetchCountries = async () => {
+      try {
+        const response = await fetch(
+          "https://api.restcountries.com/countries/v5?limit=12&response_fields=codes.alpha_3,names.common,flag.url_png",
+          {
+            headers: {
+              Authorization: `Bearer ${process.env.EXPO_PUBLIC_RESTCOUNTRIES_KEY}`,
+            },
+          },
+        );
+        const result = await response.json();
+        setCountries(result.data.objects);
+      } catch (error) {
+        console.log("Error fetching countries:", error);
+      }
+    };
+    fetchCountries();
+  }, []);
   return (
     // ScrollView lets the entire Home Screen scroll vertically
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -96,6 +130,25 @@ export default function HomeScreen() {
           </TouchableOpacity>
         ))}
       </View>
+      <Text style={styles.sectionTitle}>Explore Countries </Text>
+      <FlatList
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        data={countries}
+        keyExtractor={(item) => item.codes.alpha_3}
+        contentContainerStyle={styles.countryList}
+        renderItem={({ item }) => (
+          <TouchableOpacity style={styles.countryItem}>
+            <Image
+              source={{ uri: item.flag.url_png }}
+              style={styles.countryCircle}
+            />
+            <Text style={styles.countryName} numberOfLines={1}>
+              {item.names.common}
+            </Text>
+          </TouchableOpacity>
+        )}
+      />
     </ScrollView>
   );
 }
@@ -204,5 +257,34 @@ const styles = StyleSheet.create({
   categorySubtitle: {
     color: Colors.textSecondary,
     fontSize: 12,
+  },
+  sectionTitle: {
+    color: Colors.textPrimary,
+    fontSize: 19,
+    fontWeight: "bold",
+    marginTop: 24,
+    marginBottom: 14,
+  },
+  countryList: {
+    gap: 16,
+    paddingRight: 16,
+  },
+  countryItem: {
+    alignItems: "center",
+    width: 74,
+  },
+  countryCircle: {
+    width: 66,
+    height: 66,
+    borderRadius: 33, // half of width/height makes a perfect circle!
+    borderWidth: 2,
+    borderColor: Colors.cardBorder,
+    marginBottom: 8,
+  },
+  countryName: {
+    color: Colors.textPrimary,
+    fontSize: 12,
+    fontWeight: "600",
+    textAlign: "center",
   },
 });
