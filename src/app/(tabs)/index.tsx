@@ -1,5 +1,6 @@
 import { Colors } from "@/constants/theme";
 import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   FlatList,
@@ -23,6 +24,48 @@ interface Country {
     url_png: string;
   };
 }
+interface Destination {
+  id: string;
+  name: string;
+  country: string;
+  pricePerDay: string;
+  image: string;
+  featured: boolean;
+}
+const DESTINATIONS: Destination[] = [
+  {
+    id: "dest-1",
+    name: "Kyoto Temples",
+    country: "Japan",
+    pricePerDay: "$85/day",
+    image: "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?w=800",
+    featured: true,
+  },
+  {
+    id: "dest-2",
+    name: "Santorini Cliffs",
+    country: "Greece",
+    pricePerDay: "$120/day",
+    image: "https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?w=800",
+    featured: true,
+  },
+  {
+    id: "dest-3",
+    name: "Banff Lakes",
+    country: "Canada",
+    pricePerDay: "$95/day",
+    image: "https://images.unsplash.com/photo-1503614472-8c93d56e92ce?w=800",
+    featured: true,
+  },
+  {
+    id: "dest-4",
+    name: "Amalfi Coast",
+    country: "Italy",
+    pricePerDay: "$110/day",
+    image: "https://images.unsplash.com/photo-1533105079780-92b9be482077?w=800",
+    featured: true,
+  },
+];
 interface CategoryItem {
   id: string;
   title: string;
@@ -84,6 +127,12 @@ export default function HomeScreen() {
     };
     fetchCountries();
   }, []);
+  const [saveIds, setSavedIds] = useState<string[]>([]);
+  const toggleSave = (id: string) => {
+    setSavedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
   return (
     // ScrollView lets the entire Home Screen scroll vertically
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -134,6 +183,7 @@ export default function HomeScreen() {
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
+        style={{ height: 105, flexGrow: 0 }}
         data={countries}
         keyExtractor={(item) => item.codes.alpha_3}
         contentContainerStyle={styles.countryList}
@@ -149,6 +199,63 @@ export default function HomeScreen() {
           </TouchableOpacity>
         )}
       />
+      <Text style={styles.sectionTitle}> Worth exploring</Text>
+      <FlatList
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ height: 240, flexGrow: 0 }}
+        data={DESTINATIONS}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={styles.destList}
+        renderItem={({ item }) => {
+          const isSaved = saveIds.includes(item.id);
+
+          return (
+            <TouchableOpacity
+              style={styles.destCard}
+              activeOpacity={0.9}
+              onPress={() =>
+                router.push({
+                  pathname: "/destination/[id]",
+                  params: {
+                    id: item.id,
+                    name: item.name,
+                    country: item.country,
+                    pricePerDay: item.pricePerDay,
+                    image: item.image,
+                  },
+                })
+              }
+            >
+              <View style={styles.destImageWrapper}>
+                <Image source={{ uri: item.image }} style={styles.destImage} />
+                {item.featured && (
+                  <View style={styles.featuredBadge}>
+                    <Text style={styles.featuredText}> Featured</Text>
+                  </View>
+                )}
+                <TouchableOpacity
+                  style={styles.heartButton}
+                  onPress={() => toggleSave(item.id)}
+                >
+                  <Ionicons
+                    name={isSaved ? "heart" : "heart-outline"}
+                    size={18}
+                    color={isSaved ? "#FF5A5F" : "#FFFFFF"}
+                  />
+                </TouchableOpacity>
+              </View>
+              <View style={styles.destInfo}>
+                <Text style={styles.destName}>{item.name}</Text>
+                <View style={styles.destMetaRow}>
+                  <Text style={styles.destCountry}>{item.country}</Text>
+                  <Text style={styles.destPrice}>{item.pricePerDay}</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        }}
+      />
     </ScrollView>
   );
 }
@@ -156,10 +263,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
+    paddingBottom: 40,
   },
   content: {
     padding: 16,
     paddingTop: 54, //leaves safe space below the phone's top status bar
+    paddingBottom: 100,
   },
   heroBanner: {
     height: 340,
@@ -262,12 +371,14 @@ const styles = StyleSheet.create({
     color: Colors.textPrimary,
     fontSize: 19,
     fontWeight: "bold",
-    marginTop: 24,
+    marginTop: 28,
     marginBottom: 14,
   },
   countryList: {
     gap: 16,
     paddingRight: 16,
+    paddingVertical: 4,
+    minHeight: 105,
   },
   countryItem: {
     alignItems: "center",
@@ -286,5 +397,75 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     textAlign: "center",
+  },
+  destList: {
+    gap: 14,
+    paddingRight: 16,
+    paddingBottom: 24,
+  },
+  destCard: {
+    width: 220,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.cardBorder,
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  destImageWrapper: {
+    position: "relative",
+    width: "100%",
+    height: "100%",
+  },
+  destImage: {
+    width: "100%",
+    height: "100%",
+  },
+  featuredBadge: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    backgroundColor: Colors.accent,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  featuredText: {
+    color: Colors.accentDark,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  heartButton: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(17,24,32,0.65)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  destInfo: {
+    padding: 12,
+  },
+  destName: {
+    color: Colors.textPrimary,
+    fontSize: 16,
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  destMetaRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  destCountry: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+  },
+  destPrice: {
+    color: Colors.accent,
+    fontSize: 13,
+    fontWeight: "700",
   },
 });
